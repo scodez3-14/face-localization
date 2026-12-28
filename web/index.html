@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FaceScope · Transfer Learning Face Localization and Matrix Inspector</title>
+  <meta name="description" content="Watch a pretrained PyTorch ResNet18 turn any face photo into 512 visual features, multiply the learned 512 by 4 weight matrix, and regress tight face coordinates in real time." />
+  <meta property="og:title" content="FaceScope · Transfer Learning Face Localization" />
+  <meta property="og:description" content="Real time PyTorch ResNet18 bounding box regression trained on WIDER FACE with live 512 by 4 matrix inspection and spatial focus heatmaps." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23181818'/%3E%3Crect x='7' y='7' width='18' height='18' rx='3' fill='none' stroke='%23f59e0b' stroke-width='2.5'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <a href="#main-content" class="skip-link button-sm">Skip to content</a>
+
+  <div class="nav-wrap">
+    <nav class="floating-nav" aria-label="Primary navigation">
+      <a href="#top" class="brand-link" aria-label="FaceScope home">
+        <span class="brand-mark" aria-hidden="true"><i class="ph ph-corners-out"></i></span>
+        <span class="title-4">FaceScope</span>
+      </a>
+
+      <ul class="nav-links">
+        <li><a href="#studio" class="nav-link title-4" data-nav="studio">Live detector</a></li>
+        <li><a href="#how" class="nav-link title-4" data-nav="how">Transfer learning</a></li>
+        <li><a href="#benchmarks" class="nav-link title-4" data-nav="benchmarks">Validation</a></li>
+        <li><a href="#faq" class="nav-link title-4" data-nav="faq">FAQ</a></li>
+      </ul>
+
+      <a href="#studio" class="btn-primary button-sm nav-cta-desktop">Localize a face</a>
+
+      <button id="menu-toggle" class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle menu">
+        <span class="menu-lines" aria-hidden="true"><span></span><span></span></span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="mobile-drawer" class="mobile-drawer" aria-hidden="true">
+    <a href="#studio" class="mobile-drawer-link heading-4">Live detector</a>
+    <a href="#how" class="mobile-drawer-link heading-4">Transfer learning</a>
+    <a href="#benchmarks" class="mobile-drawer-link heading-4">Validation</a>
+    <a href="#faq" class="mobile-drawer-link heading-4">FAQ</a>
+    <a href="#studio" class="mobile-drawer-link btn-primary button-md" style="width: fit-content;">Localize a face</a>
+  </div>
+
+  <main id="main-content">
+    <!-- Hero -->
+    <section id="top" class="hero-section">
+      <div class="container">
+        <div class="hero-inner">
+          <div class="proof-pill caption-4">
+            <span class="proof-dot" aria-hidden="true"></span>
+            <span id="hero-pill-text">PyTorch ResNet18 transfer learning trained on WIDER FACE</span>
+          </div>
+
+          <h1 class="heading-1 hero-heading">
+            Turn any face photo into<br />four exact coordinates
+          </h1>
+
+          <p class="body-3 hero-sub">
+            Upload a photograph, capture from your webcam, or test held out WIDER FACE
+            validation images to watch ResNet18 preserve a 7 by 7 spatial feature grid,
+            multiply its learned 784 by 4 matrix, and draw the face box live.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#studio" class="btn-primary button-md">
+              <i class="ph ph-bounding-box" aria-hidden="true"></i>
+              <span>Localize a face live</span>
+            </a>
+          </div>
+
+          <div class="hero-proof-bar">
+            <article class="stat-card">
+              <span class="caption-4 stat-label">Validation mean IoU</span>
+              <span id="stat-iou" class="heading-5 mono">...</span>
+              <span class="caption-5 stat-label">Intersection over union</span>
+            </article>
+            <article class="stat-card">
+              <span class="caption-4 stat-label">Coordinate R2 score</span>
+              <span id="stat-r2" class="heading-5 mono">...</span>
+              <span class="caption-5 stat-label">Across x1, y1, x2, y2</span>
+            </article>
+            <article class="stat-card">
+              <span class="caption-4 stat-label">IoU above 0.50</span>
+              <span id="stat-iou50" class="heading-5 mono">...</span>
+              <span class="caption-5 stat-label">Held out WIDER FACE split</span>
+            </article>
+            <article class="stat-card">
+              <span class="caption-4 stat-label">CPU inference speed</span>
+              <span id="stat-fps" class="heading-5 mono">...</span>
+              <span class="caption-5 stat-label">Single ResNet18 forward pass</span>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Interactive Vision + 512x4 Matrix Studio -->
+    <section id="studio" class="section-block">
+      <div class="container">
+        <header class="section-header reveal">
+          <span class="caption-3 eyebrow mono">Interactive vision studio</span>
+          <h2 class="heading-3">Test a face and trace the 784 by 4 spatial regression math</h2>
+          <p class="body-3" style="color: var(--text-secondary);">
+            Pick any held out validation image below to compare the predicted box against
+            human ground truth IoU, upload your own photo, or turn on live webcam tracking.
+          </p>
+        </header>
+
+        <div class="studio-shell reveal">
+          <!-- Controls & Sample Picker -->
+          <div class="toolbar-card">
+            <div class="toolbar-top">
+              <span class="title-4">Select a held out WIDER FACE image or upload your own</span>
+              <div class="action-group">
+                <input id="upload-input" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+                <button id="upload-btn" type="button" class="btn-secondary button-sm">
+                  <i class="ph ph-upload-simple" aria-hidden="true"></i>
+                  <span>Upload photo</span>
+                </button>
+                <button id="webcam-btn" type="button" class="btn-secondary button-sm">
+                  <i class="ph ph-camera" aria-hidden="true"></i>
+                  <span id="webcam-btn-text">Start webcam</span>
+                </button>
+                <button id="heatmap-toggle" type="button" class="btn-secondary button-sm">
+                  <i class="ph ph-fire" aria-hidden="true"></i>
+                  <span>Focus heatmap</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="sample-strip" class="sample-strip" role="group" aria-label="Validation face samples"></div>
+            <div id="inline-error" class="inline-error caption-2" role="alert"></div>
+          </div>
+
+          <div id="skeleton-wrap" class="skeleton-wrap" aria-hidden="true">
+            <div class="skeleton-box"></div>
+            <div class="skeleton-box"></div>
+          </div>
+
+          <div id="results-stack" class="results-stack">
+            <!-- Visual Canvas + 4 Output Coordinates -->
+            <div class="vision-grid">
+              <article class="stage-card">
+                <div class="stage-top">
+                  <div>
+                    <span class="caption-3 stage-badge mono">Step 1 · ResNet18 visual localization</span>
+                    <h3 id="source-title" class="title-2" style="margin-top: 8px;">Validation face 1</h3>
+                  </div>
+                  <span id="latency-badge" class="caption-4 mono" style="color: var(--text-secondary);"></span>
+                </div>
+
+                <div class="canvas-frame">
+                  <canvas id="face-canvas" width="512" height="384" aria-label="Face image with bounding box overlay"></canvas>
+                  <video id="webcam-video" autoplay playsinline muted></video>
+                </div>
+
+                <div class="legend-row caption-4">
+                  <div class="legend-items">
+                    <span class="legend-item"><span class="swatch pred"></span>Predicted box</span>
+                    <span id="gt-legend" class="legend-item"><span class="swatch gt"></span>Human ground truth</span>
+                  </div>
+                  <span id="img-dims" class="mono" style="color: var(--text-muted);"></span>
+                </div>
+              </article>
+
+              <article class="stage-card">
+                <div class="stage-top">
+                  <div>
+                    <span class="caption-3 stage-badge mono">Step 2 · Four normalized outputs</span>
+                    <h3 class="title-2" style="margin-top: 8px;">Bounding box coordinates in [0, 1]</h3>
+                  </div>
+                  <span class="caption-5" style="color: var(--text-muted);">Click any card to inspect its math</span>
+                </div>
+
+                <div id="coord-grid" class="coord-grid"></div>
+
+                <div id="iou-banner" class="iou-banner">
+                  <div>
+                    <div class="caption-4" style="color: var(--text-secondary);">Intersection over union (IoU)</div>
+                    <div id="iou-value" class="heading-4 mono" style="color: var(--accent-emerald);">0.000</div>
+                  </div>
+                  <div id="iou-note" class="caption-4" style="color: var(--text-secondary); text-align: right;">Overlap between predicted and true box</div>
+                </div>
+
+                <p class="caption-2" style="color: var(--text-secondary);">
+                  ResNet18 preserves the 7 by 7 spatial layout across 16 bottleneck channels (784 features),
+                  then multiplies that 1 by 784 vector by the learned 784 by 4 head matrix.
+                </p>
+              </article>
+            </div>
+
+            <!-- Active Slice of 512 x 4 Learned Weight Matrix -->
+            <article class="stage-card">
+              <div class="stage-top">
+                <div>
+                  <span class="caption-3 stage-badge mono">Step 3 · Top active rows of learned 784 by 4 matrix W</span>
+                  <h3 class="title-2" style="margin-top: 8px;">Strongest spatial grid cells driving this bounding box</h3>
+                </div>
+                <span class="caption-4" style="color: var(--text-secondary);">Click x1, y1, x2, or y2 to highlight that column</span>
+              </div>
+
+              <div class="matrix-scroll">
+                <table class="matrix-table" aria-label="Active slice of learned 512 by 4 regression matrix">
+                  <thead>
+                    <tr id="matrix-head-row"></tr>
+                  </thead>
+                  <tbody id="matrix-body"></tbody>
+                </table>
+              </div>
+            </article>
+
+            <!-- Exact Dot Product + Sigmoid Curve -->
+            <article class="stage-card">
+              <div class="stage-top">
+                <div>
+                  <span class="caption-3 stage-badge mono">Step 4 · Exact dot product and Sigmoid output</span>
+                  <h3 id="selected-coord-heading" class="title-2" style="margin-top: 8px;">Tracing coordinate: x1 left</h3>
+                </div>
+                <span class="caption-4 mono" style="color: var(--text-secondary);">z = Σ (fᵢ × Wᵢ) + b → σ(z) ∈ [0, 1]</span>
+              </div>
+
+              <div class="math-grid">
+                <div class="equation-panel">
+                  <div class="stage-top">
+                    <span class="title-4">Channel by channel sum</span>
+                    <span id="equation-sub" class="caption-5 mono" style="color: var(--text-muted);"></span>
+                  </div>
+                  <div id="contrib-list" class="contrib-list"></div>
+                  <div id="contrib-sum-row" class="contrib-sum-row"></div>
+                </div>
+
+                <div class="sigmoid-panel">
+                  <div class="stage-top">
+                    <span class="title-4">Live Sigmoid coordinate curve</span>
+                    <span class="caption-5 mono" style="color: var(--text-muted);">σ(z) keeps box inside frame</span>
+                  </div>
+                  <svg id="sigmoid-svg" class="sigmoid-svg" viewBox="0 0 380 220" role="img" aria-label="Sigmoid curve mapping logit z to normalized coordinate"></svg>
+                  <div id="sigmoid-readout" class="sigmoid-readout"></div>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Mandatory Word by Word Tagline Reveal (B11) -->
+    <section id="tagline-reveal" class="tagline-section" aria-label="Core insight">
+      <div class="container">
+        <p id="tagline-copy" class="heading-2 tagline-copy">
+          Pretrained convolutional features meet four learned weight columns so every bounding box stays fast, verifiable, and grounded in exact math.
+        </p>
+      </div>
+    </section>
+
+    <!-- How Transfer Learning Works (3 Steps) -->
+    <section id="how" class="section-block">
+      <div class="container">
+        <header class="section-header reveal">
+          <span class="caption-3 eyebrow mono">Training methodology</span>
+          <h2 class="heading-3">Two stage transfer learning with box aware augmentation</h2>
+        </header>
+
+        <div class="cards-3">
+          <article class="info-card reveal">
+            <span class="icon-box" aria-hidden="true"><i class="ph ph-crop"></i></span>
+            <h3 class="title-2">Box aware augmentation</h3>
+            <p class="body-6" style="color: var(--text-secondary);">
+              Every training image undergoes horizontal flips, safe position crops, and
+              lighting shifts while transforming [x1, y1, x2, y2] in lockstep so the model
+              generalizes across scales and framing.
+            </p>
+          </article>
+
+          <article class="info-card reveal">
+            <span class="icon-box" aria-hidden="true"><i class="ph ph-layers"></i></span>
+            <h3 class="title-2">Frozen head then fine tuning</h3>
+            <p class="body-6" style="color: var(--text-secondary);">
+              Stage 1 freezes ImageNet ResNet18 layers to train only the 512 by 4 regression
+              matrix. Stage 2 unfreezes layer3 and layer4 with cosine decay to lock onto faces.
+            </p>
+          </article>
+
+          <article class="info-card reveal">
+            <span class="icon-box" aria-hidden="true"><i class="ph ph-intersect"></i></span>
+            <h3 class="title-2">Smooth L1 plus GIoU loss</h3>
+            <p class="body-6" style="color: var(--text-secondary);">
+              Combining Smooth L1 coordinate error with Generalized IoU directly maximizes
+              box overlap instead of treating all four corners as independent numbers.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Validation Results & Plots -->
+    <section id="benchmarks" class="section-block">
+      <div class="container">
+        <header class="section-header reveal">
+          <span class="caption-3 eyebrow mono">Held out validation</span>
+          <h2 class="heading-3">Training curves, augmentation samples, and validation boxes</h2>
+          <p id="bench-sub" class="body-3" style="color: var(--text-secondary);">
+            Evaluated on unseen WIDER FACE single face images never seen during training.
+          </p>
+        </header>
+
+        <div class="plots-grid reveal">
+          <figure class="plot-card wide" style="margin: 0;">
+            <img src="/assets/val_predictions_grid.png" alt="Grid of six held out WIDER FACE validation images showing green human ground truth boxes and amber predicted boxes with IoU scores" loading="lazy" />
+            <figcaption class="caption-5" style="color: var(--text-muted);">Held out validation predictions: emerald boxes show ground truth; amber dashed boxes show ResNet18 output.</figcaption>
+          </figure>
+          <figure class="plot-card" style="margin: 0;">
+            <img src="/assets/training_curves.png" alt="Line charts showing combined Smooth L1 and GIoU training loss, validation loss, validation mean IoU, and R2 score over epochs" loading="lazy" />
+            <figcaption class="caption-5" style="color: var(--text-muted);">Two stage transfer learning convergence across epochs.</figcaption>
+          </figure>
+          <figure class="plot-card" style="margin: 0;">
+            <img src="/assets/augmentation_preview.png" alt="Four panel preview showing an original face photograph and three bounding box aware augmented copies" loading="lazy" />
+            <figcaption class="caption-5" style="color: var(--text-muted);">Bounding box aware augmentation expanding training variety without losing box alignment.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section-block">
+      <div class="container">
+        <header class="section-header reveal">
+          <span class="caption-3 eyebrow mono">Technical FAQ</span>
+          <h2 class="heading-3">Key computer vision questions explained simply</h2>
+        </header>
+
+        <div class="faq-list reveal">
+          <div class="faq-item">
+            <button type="button" class="faq-trigger title-3" aria-expanded="false">
+              <span>Why normalize face coordinates between 0 and 1 instead of raw pixels?</span>
+              <i class="ph ph-plus faq-icon" aria-hidden="true"></i>
+            </button>
+            <div class="faq-panel body-6">
+              Photos arrive in different resolutions and aspect ratios. Predicting normalized
+              coordinates through Sigmoid lets one model scale cleanly to any image width or height.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger title-3" aria-expanded="false">
+              <span>What happens to the bounding box during horizontal flip augmentation?</span>
+              <i class="ph ph-plus faq-icon" aria-hidden="true"></i>
+            </button>
+            <div class="faq-panel body-6">
+              The vertical coordinates y1 and y2 stay identical, while horizontal coordinates mirror:
+              new x1 equals 1 minus old x2, and new x2 equals 1 minus old x1.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger title-3" aria-expanded="false">
+              <span>Why add GIoU loss on top of Smooth L1 loss?</span>
+              <i class="ph ph-plus faq-icon" aria-hidden="true"></i>
+            </button>
+            <div class="faq-panel body-6">
+              Smooth L1 penalizes each corner separately, while Generalized IoU optimizes the
+              geometric overlap area of the entire box directly and gives useful gradients even when boxes do not touch yet.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger title-3" aria-expanded="false">
+              <span>Why start with frozen ResNet18 layers before unfreezing layer3 and layer4?</span>
+              <i class="ph ph-plus faq-icon" aria-hidden="true"></i>
+            </button>
+            <div class="faq-panel body-6">
+              Training a random 512 by 4 head directly against unfrozen ImageNet weights causes
+              large early gradients that corrupt useful edge detectors. Freezing first stabilizes the head before fine tuning.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger title-3" aria-expanded="false">
+              <span>How is this extended to detect multiple faces in a crowd photo?</span>
+              <i class="ph ph-plus faq-icon" aria-hidden="true"></i>
+            </button>
+            <div class="faq-panel body-6">
+              A single 512 by 4 linear head predicts one primary face box per frame. Multi face
+              detectors such as YOLO or RetinaFace predict candidate boxes across spatial feature cells and filter duplicates with Non Maximum Suppression.
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <button type="button" class="faq-trigger title-3" aria-expanded="false">
+              <span>Does the webcam mode send images to any external server?</span>
+              <i class="ph ph-plus faq-icon" aria-hidden="true"></i>
+            </button>
+            <div class="faq-panel body-6">
+              No. Frames stay strictly on localhost (127.0.0.1) inside your own Python process and are never saved to disk.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="section-block" style="padding-top: 32px;">
+      <div class="container">
+        <div class="final-cta-card reveal">
+          <span class="caption-3 eyebrow mono">Try another photograph</span>
+          <h2 class="heading-3" style="max-width: 680px;">Upload any portrait to inspect all four coordinates live</h2>
+          <p class="body-3" style="color: var(--text-secondary); max-width: 580px;">
+            Runs locally on CPU with PyTorch ResNet18, live spatial focus maps, and full visibility into the 512 by 4 regression matrix.
+          </p>
+          <a href="#studio" class="btn-primary button-md">
+            <i class="ph ph-arrow-up" aria-hidden="true"></i>
+            <span>Localize a face live</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="brand-link">
+        <span class="brand-mark" aria-hidden="true"><i class="ph ph-corners-out"></i></span>
+        <span class="caption-4" style="color: var(--text-secondary);">FaceScope · PyTorch ResNet18 Transfer Learning</span>
+      </div>
+      <div class="footer-links caption-4">
+        <button type="button" class="footer-link" data-modal="privacy">Privacy policy</button>
+        <button type="button" class="footer-link" data-modal="terms">Terms of use</button>
+        <a href="#top" class="footer-link">Back to top</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="legal-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="stage-top">
+        <h3 id="modal-title" class="title-2">Privacy policy</h3>
+        <button id="modal-close" type="button" class="btn-secondary button-xsm">Close</button>
+      </div>
+      <p id="modal-body" class="body-6" style="color: var(--text-secondary);"></p>
+    </div>
+  </div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>

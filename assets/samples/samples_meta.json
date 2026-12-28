@@ -1,0 +1,80 @@
+[
+  {
+    "id": "sample_1",
+    "label": "Validation face 1",
+    "filename": "val_sample_1.jpg",
+    "url": "/assets/samples/val_sample_1.jpg",
+    "ground_truth": [
+      0.2617,
+      0.234,
+      0.7002,
+      0.6416
+    ],
+    "val_iou": 0.9157
+  },
+  {
+    "id": "sample_2",
+    "label": "Validation face 2",
+    "filename": "val_sample_2.jpg",
+    "url": "/assets/samples/val_sample_2.jpg",
+    "ground_truth": [
+      0.334,
+      0.0881,
+      0.7334,
+      0.4842
+    ],
+    "val_iou": 0.8805
+  },
+  {
+    "id": "sample_3",
+    "label": "Validation face 3",
+    "filename": "val_sample_3.jpg",
+    "url": "/assets/samples/val_sample_3.jpg",
+    "ground_truth": [
+      0.3262,
+      0.0859,
+      0.5293,
+      0.2693
+    ],
+    "val_iou": 0.8341
+  },
+  {
+    "id": "sample_4",
+    "label": "Validation face 4",
+    "filename": "val_sample_4.jpg",
+    "url": "/assets/samples/val_sample_4.jpg",
+    "ground_truth": [
+      0.1016,
+      0.0181,
+      0.5723,
+      0.9401
+    ],
+    "val_iou": 0.7929
+  },
+  {
+    "id": "sample_5",
+    "label": "Validation face 5",
+    "filename": "val_sample_5.jpg",
+    "url": "/assets/samples/val_sample_5.jpg",
+    "ground_truth": [
+      0.2793,
+      0.1482,
+      0.7315,
+      0.674
+    ],
+    "val_iou": 0.7276
+  },
+  {
+    "id": "sample_6",
+    "label": "Validation face 6",
+    "filename": "val_sample_6.jpg",
+    "url": "/assets/samples/val_sample_6.jpg",
+    "ground_truth": [
+      0.4258,
+      0.1344,
+      0.5566,
+      0.354
+    ],
+    "val_iou": 0.6708
+  }
+]

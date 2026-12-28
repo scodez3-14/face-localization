@@ -1,0 +1,8 @@
+data/images/
+data/*.parquet
+data/*.csv
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
+.vercel/
